@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { AudioSubsystem } from './audio.js?v=4.4.0';
-import { PhysicsSubsystem, DEFAULT_PARAMS } from './physics.js?v=4.4.0';
-import { RenderingSubsystem } from './rendering.js?v=4.4.0';
+import { AudioSubsystem } from './audio.js?ver=4.6.0';
+import { PhysicsSubsystem, DEFAULT_PARAMS } from './physics.js?ver=4.6.0';
+import { RenderingSubsystem } from './rendering.js?ver=4.6.0';
 
 // Must match --c-* in style.css
 const COLORS = {
