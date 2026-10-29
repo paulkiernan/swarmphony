@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { SKY_VERTEX, SKY_FRAGMENT } from './sky.js?ver=4.6.0';
 
 // Dusk sky, top to bottom. Must match --sky-* in style.css: the CSS gradient
-// is the visible background, and distant birds fade into the same colour.
+// shows until the grained WebGL sky draws, and distant birds fade into it.
 const SKY = { zenith: '#8e9aad', mid: '#c9c7cb', horizon: '#e9c9a8', midStop: 0.6 };
+// Grain amplitude: a light pixelation of the gradient, not a texture.
+const SKY_GRAIN = 0.03;
 const INK = '#1c1a22';
 
 // Raw sRGB triplet (bypasses THREE colour management, matching CSS exactly)
@@ -16,7 +19,7 @@ const rgb = (hex) => new THREE.Vector3(
 
 export class RenderingSubsystem {
   constructor(canvas) {
-    this.scene = new THREE.Scene(); // no background: the CSS sky shows through
+    this.scene = new THREE.Scene();
 
     const aspect = window.innerWidth / window.innerHeight;
     const fov = aspect < 1 ? 80 : 60;
@@ -27,6 +30,8 @@ export class RenderingSubsystem {
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+
+    this.initSky();
 
     // Create the Ribbon Boids
     this.WIDTH = 64;
@@ -43,6 +48,28 @@ export class RenderingSubsystem {
   
   getRenderer() {
       return this.renderer;
+  }
+
+  // Full-screen grained sky, drawn first behind the flock.
+  initSky() {
+    this.skyMaterial = new THREE.ShaderMaterial({
+      uniforms: {
+        uRes: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+        uGrain: { value: SKY_GRAIN },
+        skyZenith: { value: rgb(SKY.zenith) },
+        skyMid: { value: rgb(SKY.mid) },
+        skyHorizon: { value: rgb(SKY.horizon) },
+        skyMidStop: { value: SKY.midStop },
+      },
+      vertexShader: SKY_VERTEX,
+      fragmentShader: SKY_FRAGMENT,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.skyMaterial);
+    sky.frustumCulled = false;
+    sky.renderOrder = -1;
+    this.scene.add(sky);
   }
 
   initGeometry() {
@@ -193,5 +220,6 @@ export class RenderingSubsystem {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.composer.setSize(window.innerWidth, window.innerHeight);
     this.material.uniforms.viewportHeight.value = window.innerHeight * this.renderer.getPixelRatio();
+    this.skyMaterial.uniforms.uRes.value.set(window.innerWidth, window.innerHeight);
   }
 }
